@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title> COVIX RAY — COVID-19 Chest X-Ray Classifier</title>
+  <meta name="description" content="Interactive COVID-19 Chest X-Ray screening frontend powered by PCA (100 components) and a 100-estimator Bagged RBF SVC ensemble. Built by Hammad Fakhar." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+</head>
+<body>
+  <div class="bg-glow bg-glow-1" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow-2" aria-hidden="true"></div>
+
+  <!-- Top Sticky Header -->
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="#analyze" class="brand" data-nav="analyze">
+        <span class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 32 32" fill="none">
+            <rect x="2" y="2" width="28" height="28" rx="8" stroke="currentColor" stroke-width="1.8" stroke-opacity="0.45" />
+            <path d="M16 7v9m0 0c-3.5 0-6.5 2.5-6.5 6.8 0 1.4.8 2.2 2 2.2 1.8 0 3.3-1.2 4.5-3.2 1.2 2 2.7 3.2 4.5 3.2 1.2 0 2-.8 2-2.2 0-4.3-3-6.8-6.5-6.8Z" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
+            <circle cx="16" cy="7" r="1.4" fill="currentColor" />
+          </svg>
+        </span>
+        <span class="brand-copy">
+          <span class="brand-title">COVIX RAY <span class="brand-accent">AI</span></span>
+          <span class="brand-subtitle">COVID-19 X-Ray Classifier</span>
+        </span>
+      </a>
+
+      <nav class="main-nav" aria-label="Primary navigation">
+        <button class="nav-tab is-active" data-tab="analyze" type="button">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3 6V4a1 1 0 0 1 1-1h2m8 0h2a1 1 0 0 1 1 1v2m0 8v2a1 1 0 0 1-1 1h-2M6 17H4a1 1 0 0 1-1-1v-2m2-5h10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          <span>Analyze</span>
+        </button>
+        <button class="nav-tab" data-tab="batch" type="button">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h9A1.5 1.5 0 0 1 16 5.5v1A1.5 1.5 0 0 1 14.5 8h-9A1.5 1.5 0 0 1 4 6.5v-1Zm0 7A1.5 1.5 0 0 1 5.5 11h9a1.5 1.5 0 0 1 1.5 1.5v1a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 4 13.5v-1Z" stroke="currentColor" stroke-width="1.6"/></svg>
+          <span>Batch</span>
+        </button>
+        <button class="nav-tab" data-tab="insights" type="button">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 16V9m6 7V4m6 12v-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <span>Model Insights</span>
+        </button>
+        <button class="nav-tab" data-tab="pipeline" type="button">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 7h4m4 0h4M8 7a2 2 0 1 0 4 0 2 2 0 0 0-4 0Zm-4 6h4m4 0h4M8 13a2 2 0 1 0 4 0 2 2 0 0 0-4 0Z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          <span>Pipeline & API</span>
+        </button>
+      </nav>
+
+      <div class="header-actions">
+        <div class="status-pill" id="backendStatus" title="Backend & model connection status">
+          <span class="status-dot" id="statusDot"></span>
+          <span id="statusText">Connecting…</span>
+        </div>
+        <button class="icon-btn" id="themeToggle" type="button" aria-label="Toggle light or dark theme" title="Toggle theme">
+          <svg class="icon-sun" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="3.5" stroke="currentColor" stroke-width="1.6"/><path d="M10 2.5v2m0 11v2M2.5 10h2m11 0h2m-12.8-5.3 1.4 1.4m7.8 7.8 1.4 1.4m0-10.6-1.4 1.4m-7.8 7.8-1.4 1.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          <svg class="icon-moon" viewBox="0 0 20 20" fill="none"><path d="M15.8 12.2A6.2 6.2 0 0 1 7.8 4.2a6.4 6.4 0 1 0 8 8Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-shell">
+    <!-- Missing Artifacts Banner (hidden automatically when model is loaded) -->
+    <div class="alert-banner hidden" id="artifactBanner" role="alert">
+      <div class="alert-banner-body">
+        <strong>Model artifacts not loaded.</strong>
+        <span id="artifactBannerMsg">Run <code>python train.py</code> or place <code>scale.pkl</code>, <code>pca.pkl</code>, and <code>bag.pkl</code> inside <code>picklescovid19/</code>.</span>
+      </div>
+      <button class="btn btn-sm btn-secondary" id="reloadModelBtn" type="button">Reload Model</button>
+    </div>
+
+    <!-- ================================================================ -->
+    <!-- TAB 1: ANALYZE SCAN                                              -->
+    <!-- ================================================================ -->
+    <section class="tab-panel is-active" id="tab-analyze">
+      <div class="hero-strip">
+        <div>
+          <p class="eyebrow">Chest Radiograph Screening Workbench</p>
+          <h1>Detect COVID-19 patterns with <span class="gradient-text">PCA + Bagged SVC</span></h1>
+          <p class="hero-sub">Upload a chest X-ray or pick a held-out sample to inspect real-time predictions, ensemble vote margins across 100 RBF SVCs, and PCA reconstruction residuals.</p>
+        </div>
+      </div>
+
+      <div class="analyze-grid">
+        <!-- Left Column: Upload & Radiology Lightbox -->
+        <div class="card viewer-card">
+          <div class="card-head">
+            <div>
+              <h2>Radiograph Viewer</h2>
+              <p class="card-sub" id="viewerFilename">No scan loaded — upload PNG, JPG, JPEG or paste (Ctrl+V)</p>
+            </div>
+            <div class="head-actions">
+              <button class="btn btn-sm btn-ghost hidden" id="clearScanBtn" type="button">Clear</button>
+              <button class="btn btn-sm btn-secondary" id="browseBtn" type="button">Upload Scan</button>
+              <input type="file" id="fileInput" accept=".png,.jpg,.jpeg,image/png,image/jpeg" hidden />
+            </div>
+          </div>
+
+          <!-- Upload Dropzone (shown when no image selected) -->
+          <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Upload chest X-ray image">
+            <div class="dropzone-icon" aria-hidden="true">
+              <svg viewBox="0 0 48 48" fill="none">
+                <rect x="6" y="6" width="36" height="36" rx="10" stroke="currentColor" stroke-width="2" stroke-dasharray="4 4" stroke-opacity="0.6"/>
+                <path d="M24 31V17m0 0-6 6m6-6 6 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M16 33h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-opacity="0.5"/>
+              </svg>
+            </div>
+            <p class="dropzone-title">Drag &amp; drop a chest X-ray here</p>
+            <p class="dropzone-hint">Supports PNG, JPG, JPEG up to 12 MB &bull; Clipboard paste (<kbd>Ctrl+V</kbd>)</p>
+            <span class="btn btn-primary btn-sm">Choose Image File</span>
+          </div>
+
+          <!-- Interactive Lightbox Stage (shown once an image is selected) -->
+          <div class="lightbox hidden" id="lightbox">
+            <div class="view-mode-bar" role="tablist" aria-label="Viewer modes">
+              <button class="mode-pill is-active" data-view="original" type="button">Original</button>
+              <button class="mode-pill" data-view="gray64" type="button">64×64 Input</button>
+              <button class="mode-pill" data-view="pca" type="button">PCA Recon</button>
+              <button class="mode-pill" data-view="heatmap" type="button">Residual Map</button>
+              <button class="mode-pill" data-view="split" type="button">Side-by-Side</button>
+            </div>
+
+            <div class="stage-frame" id="stageFrame">
+              <div class="scan-overlay hidden" id="scanOverlay" aria-hidden="true">
+                <div class="scan-line"></div>
+                <span class="scan-label">Running 100-SVC ensemble…</span>
+              </div>
+
+              <div class="stage-single" id="stageSingle">
+                <img id="viewerImg" alt="Chest X-ray preview" />
+                <span class="stage-badge" id="stageBadge">Original</span>
+              </div>
+
+              <div class="stage-split hidden" id="stageSplit">
+                <div class="split-pane">
+                  <img id="splitLeftImg" alt="Original grayscale 64x64 input" />
+                  <span class="stage-badge">64×64 Input</span>
+                </div>
+                <div class="split-pane">
+                  <img id="splitRightImg" alt="PCA 100-component reconstruction" />
+                  <span class="stage-badge">PCA Recon (100 PCs)</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Display-only controls -->
+            <div class="lightbox-controls">
+              <label class="slider-group">
+                <span>Brightness <b class="mono" id="brightnessVal">100%</b></span>
+                <input type="range" id="brightnessRange" min="40" max="200" value="100" />
+              </label>
+              <label class="slider-group">
+                <span>Contrast <b class="mono" id="contrastVal">100%</b></span>
+                <input type="range" id="contrastRange" min="50" max="220" value="100" />
+              </label>
+              <div class="control-buttons">
+                <button class="btn btn-sm btn-ghost" id="invertBtn" type="button">Invert</button>
+                <button class="btn btn-sm btn-ghost" id="resetFiltersBtn" type="button">Reset</button>
+              </div>
+              <span class="display-note">Display only — does not alter model input</span>
+            </div>
+          </div>
+
+          <!-- Primary CTA row -->
+          <div class="viewer-footer">
+            <button class="btn btn-primary btn-lg" id="analyzeBtn" type="button" disabled>
+              <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m10 2.5 2 4.8 5.2.4-4 3.4 1.2 5.1L10 13.5l-4.4 2.7 1.2-5.1-4-3.4 5.2-.4 2-4.8Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+              <span>Run Classification</span>
+            </button>
+            <div class="sample-bar" id="sampleBar">
+              <span class="sample-bar-label">Quick Demo:</span>
+              <div class="sample-chips" id="sampleChips">
+                <span class="muted small">Loading samples…</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Prediction Verdict & Ensemble Breakdown -->
+        <div class="card result-card">
+          <div class="card-head">
+            <div>
+              <h2>Diagnostic Output</h2>
+              <p class="card-sub">BaggingClassifier hard-vote consensus</p>
+            </div>
+            <div class="head-actions hidden" id="exportActions">
+              <button class="btn btn-sm btn-ghost" id="exportJsonBtn" type="button">JSON</button>
+              <button class="btn btn-sm btn-ghost" id="exportCsvBtn" type="button">CSV</button>
+            </div>
+          </div>
+
+          <!-- Empty State -->
+          <div class="result-empty" id="resultEmpty">
+            <div class="empty-ring" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 3"/><path d="M9 12h6m-3-3v6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            </div>
+            <h3>Ready for screening</h3>
+            <p>Upload a chest X-ray or choose one of the quick demo samples to view the classification verdict, confidence gauge, and 100-SVC margin distribution.</p>
+          </div>
+
+          <!-- Active Prediction Result -->
+          <div class="result-body hidden" id="resultBody">
+            <div class="verdict-box" id="verdictBox">
+              <div class="gauge-wrap">
+                <svg class="radial-gauge" viewBox="0 0 120 120" aria-hidden="true">
+                  <circle class="gauge-track" cx="60" cy="60" r="50" />
+                  <circle class="gauge-progress" id="gaugeProgress" cx="60" cy="60" r="50" stroke-dasharray="314.16" stroke-dashoffset="314.16" />
+                </svg>
+                <div class="gauge-center">
+                  <span class="gauge-pct mono" id="gaugePct">0%</span>
+                  <span class="gauge-sub">Vote Share</span>
+                </div>
+              </div>
+              <div class="verdict-info">
+                <span class="verdict-pill" id="verdictPill">—</span>
+                <h3 class="verdict-title" id="verdictTitle">—</h3>
+                <p class="verdict-meta" id="verdictMeta">—</p>
+                <p class="true-label-chip hidden" id="trueLabelChip"></p>
+              </div>
+            </div>
+
+            <!-- Class Vote Bars -->
+            <div class="prob-block">
+              <div class="prob-row">
+                <div class="prob-head">
+                  <span class="prob-name covid-text">COVID-19 Positive</span>
+                  <span class="mono prob-val" id="probCovidText">0% (0/100)</span>
+                </div>
+                <div class="bar-track"><div class="bar-fill bar-covid" id="barCovid"></div></div>
+              </div>
+              <div class="prob-row">
+                <div class="prob-head">
+                  <span class="prob-name normal-text">Non-COVID / Normal</span>
+                  <span class="mono prob-val" id="probNormalText">0% (0/100)</span>
+                </div>
+                <div class="bar-track"><div class="bar-fill bar-normal" id="barNormal"></div></div>
+              </div>
+            </div>
+
+            <!-- Telemetry Strip -->
+            <div class="telemetry-grid">
+              <div class="tele-item">
+                <span class="tele-label">Latency</span>
+                <span class="tele-val mono" id="teleLatency">—</span>
+              </div>
+              <div class="tele-item">
+                <span class="tele-label">Source Size</span>
+                <span class="tele-val mono" id="teleSize">—</span>
+              </div>
+              <div class="tele-item">
+                <span class="tele-label">PCA RMSE</span>
+                <span class="tele-val mono" id="teleRmse">—</span>
+              </div>
+              <div class="tele-item">
+                <span class="tele-label">Risk Tier</span>
+                <span class="tele-val mono" id="teleRisk">—</span>
+              </div>
+            </div>
+
+            <div class="disclaimer-box">
+              <strong>Prototype Notice:</strong> Predictions reflect uncalibrated hard votes from 100 bootstrap RBF SVCs trained on 64×64 grayscale pixels. For research &amp; educational demonstration only — not cleared for medical diagnosis.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Diagnostics Row (appears once a scan is analyzed) -->
+      <div class="diagnostics-grid hidden" id="diagnosticsGrid">
+        <div class="card chart-card">
+          <div class="card-head">
+            <div>
+              <h3>100-SVC Decision Margin Distribution</h3>
+              <p class="card-sub">Negative favors Non-COVID &bull; Positive favors COVID-19</p>
+            </div>
+            <span class="mono small muted" id="marginSummary">—</span>
+          </div>
+          <div class="chart-host" id="marginChart"></div>
+        </div>
+
+        <div class="card chart-card">
+          <div class="card-head">
+            <div>
+              <h3>64×64 Pixel Intensity Histogram</h3>
+              <p class="card-sub">32-bin grayscale distribution fed into StandardScaler</p>
+            </div>
+            <span class="mono small muted" id="pixelSummary">—</span>
+          </div>
+          <div class="chart-host" id="pixelChart"></div>
+        </div>
+
+        <div class="card chart-card">
+          <div class="card-head">
+            <div>
+              <h3>Top 12 PCA Component Activations</h3>
+              <p class="card-sub">Highest-magnitude principal components for this scan</p>
+            </div>
+            <span class="mono small muted">z-score space</span>
+          </div>
+          <div class="chart-host" id="pcaTopChart"></div>
+        </div>
+      </div>
+
+      <!-- Session History Strip -->
+      <div class="card history-card hidden" id="historyCard">
+        <div class="card-head">
+          <div>
+            <h3>Session Scan History</h3>
+            <p class="card-sub">Click any previous radiograph to reopen its full diagnostics</p>
+          </div>
+          <button class="btn btn-sm btn-ghost" id="clearHistoryBtn" type="button">Clear History</button>
+        </div>
+        <div class="history-strip" id="historyStrip"></div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- TAB 2: BATCH SCREENING                                           -->
+    <!-- ================================================================ -->
+    <section class="tab-panel" id="tab-batch">
+      <div class="section-intro">
+        <div>
+          <p class="eyebrow">High-Throughput Queue</p>
+          <h2>Batch X-Ray Screening</h2>
+          <p class="card-sub">Select multiple chest radiographs to classify sequentially via the live Flask API and export a consolidated CSV report.</p>
+        </div>
+        <div class="head-actions">
+          <input type="file" id="batchFileInput" accept=".png,.jpg,.jpeg,image/png,image/jpeg" multiple hidden />
+          <button class="btn btn-secondary" id="batchAddBtn" type="button">Add X-Rays</button>
+          <button class="btn btn-primary" id="batchRunBtn" type="button" disabled>Run Queue</button>
+          <button class="btn btn-ghost hidden" id="batchStopBtn" type="button">Stop</button>
+          <button class="btn btn-ghost" id="batchExportBtn" type="button" disabled>Export CSV</button>
+          <button class="btn btn-ghost" id="batchClearBtn" type="button">Clear</button>
+        </div>
+      </div>
+
+      <div class="batch-stats-grid">
+        <div class="stat-card"><span class="stat-label">Queued</span><span class="stat-value mono" id="bStatTotal">0</span></div>
+        <div class="stat-card"><span class="stat-label">COVID-19 Flagged</span><span class="stat-value mono covid-text" id="bStatCovid">0</span></div>
+        <div class="stat-card"><span class="stat-label">Non-COVID / Normal</span><span class="stat-value mono normal-text" id="bStatNormal">0</span></div>
+        <div class="stat-card"><span class="stat-label">Avg Confidence</span><span class="stat-value mono" id="bStatConf">—</span></div>
+      </div>
+
+      <div class="progress-wrap hidden" id="batchProgressWrap">
+        <div class="progress-track"><div class="progress-fill" id="batchProgressFill"></div></div>
+        <span class="mono small" id="batchProgressText">0 / 0</span>
+      </div>
+
+      <div class="card table-card">
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Preview</th>
+                <th>Filename</th>
+                <th>Status</th>
+                <th>Prediction</th>
+                <th>Vote Share</th>
+                <th>COVID / Non-COVID</th>
+                <th>Latency</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="batchTableBody">
+              <tr class="empty-row">
+                <td colspan="9">No radiographs queued yet. Click <strong>Add X-Rays</strong> to load multiple files at once.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- TAB 3: MODEL INSIGHTS                                            -->
+    <!-- ================================================================ -->
+    <section class="tab-panel" id="tab-insights">
+      <div class="section-intro">
+        <div>
+          <p class="eyebrow">Evaluation &amp; Transparency</p>
+          <h2>Model Card &amp; Performance Metrics</h2>
+          <p class="card-sub">Metrics measured on the held-out stratified test split (20% = 1,259 radiographs) with leak-free preprocessing fitted on training data only.</p>
+        </div>
+      </div>
+
+      <div class="metrics-kpi-grid" id="metricsKpiGrid">
+        <div class="stat-card"><span class="stat-label">Test Accuracy</span><span class="stat-value mono cyan-text" id="mAccuracy">—</span><span class="stat-sub" id="mTestSupport">—</span></div>
+        <div class="stat-card"><span class="stat-label">ROC-AUC</span><span class="stat-value mono" id="mRocAuc">—</span><span class="stat-sub">Hard-vote score</span></div>
+        <div class="stat-card"><span class="stat-label">COVID-19 Recall</span><span class="stat-value mono covid-text" id="mCovidRecall">—</span><span class="stat-sub">Sensitivity</span></div>
+        <div class="stat-card"><span class="stat-label">Non-COVID Recall</span><span class="stat-value mono normal-text" id="mNormalRecall">—</span><span class="stat-sub">Specificity</span></div>
+        <div class="stat-card"><span class="stat-label">Macro F1-Score</span><span class="stat-value mono" id="mMacroF1">—</span><span class="stat-sub">Balanced F1</span></div>
+        <div class="stat-card"><span class="stat-label">PCA Variance</span><span class="stat-value mono" id="mPcaVar">—</span><span class="stat-sub">100 components</span></div>
+      </div>
+
+      <div class="insights-grid">
+        <!-- Confusion Matrix -->
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h3>Confusion Matrix</h3>
+              <p class="card-sub">Standard layout: Rows = Actual &bull; Columns = Predicted</p>
+            </div>
+          </div>
+          <div class="cm-container" id="cmContainer">
+            <div class="cm-corner"></div>
+            <div class="cm-col-head">Pred: COVID-19</div>
+            <div class="cm-col-head">Pred: Non-COVID</div>
+            <div class="cm-row-head">Actual: COVID-19</div>
+            <button class="cm-cell cm-good" id="cmTP" type="button"><span class="cm-num mono">—</span><span class="cm-tag">True Positive</span></button>
+            <button class="cm-cell cm-warn" id="cmFN" type="button"><span class="cm-num mono">—</span><span class="cm-tag">False Negative</span></button>
+            <div class="cm-row-head">Actual: Non-COVID</div>
+            <button class="cm-cell cm-warn" id="cmFP" type="button"><span class="cm-num mono">—</span><span class="cm-tag">False Positive</span></button>
+            <button class="cm-cell cm-good" id="cmTN" type="button"><span class="cm-num mono">—</span><span class="cm-tag">True Negative</span></button>
+          </div>
+          <p class="cm-caption" id="cmCaption">Click any cell to inspect its clinical meaning.</p>
+        </div>
+
+        <!-- Classification Report Table -->
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h3>Classification Report</h3>
+              <p class="card-sub">Per-class precision, recall, F1-score, and support</p>
+            </div>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table compact">
+              <thead>
+                <tr>
+                  <th>Class</th>
+                  <th>Precision</th>
+                  <th>Recall</th>
+                  <th>F1-Score</th>
+                  <th>Support</th>
+                </tr>
+              </thead>
+              <tbody id="reportTableBody">
+                <tr><td colspan="5" class="muted">Loading report…</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="dataset-split-bar" id="datasetSplitBar">
+            <span class="small muted">Dataset split loading…</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- PCA Scree Curve -->
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h3>PCA Explained Variance Curve</h3>
+            <p class="card-sub">Cumulative and per-component variance captured across the 100 principal components (live from <code>pca.pkl</code>)</p>
+          </div>
+          <span class="mono small muted" id="pcaCurveSummary">—</span>
+        </div>
+        <div class="chart-host tall" id="pcaScreeChart"></div>
+      </div>
+
+      <!-- Methodology Notes -->
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h3>Methodological Improvements &amp; Notebook Notes</h3>
+            <p class="card-sub">Differences between the original notebook and this production-ready training script</p>
+          </div>
+        </div>
+        <div class="notes-grid">
+          <div class="note-item">
+            <span class="note-badge badge-cyan">Leak-Free Split</span>
+            <h4>Pre-split leakage eliminated</h4>
+            <p>The original notebook fit <code>StandardScaler</code> and <code>PCA</code> on all 6,292 images before splitting. <code>train.py</code> now performs a stratified 80/20 split first, fitting transforms on training data only for honest generalization metrics.</p>
+          </div>
+          <div class="note-item">
+            <span class="note-badge badge-emerald">Corrected Report</span>
+            <h4>Metric argument order fixed</h4>
+            <p>Cells 29 and 31 of the original notebook called <code>classification_report(bag_pred, y_test)</code> and <code>confusion_matrix(bag_pred, y_test)</code> with swapped arguments. Both the backend and this dashboard use standard <code>(y_true, y_pred)</code> orientation.</p>
+          </div>
+          <div class="note-item">
+            <span class="note-badge badge-amber">Calibration Note</span>
+            <h4>Hard-vote ensemble scores</h4>
+            <p>Base <code>SVC()</code> estimators use <code>probability=False</code>, so displayed percentages reflect the fraction of the 100 bootstrap SVCs voting for each class rather than Platt-calibrated clinical probabilities.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- TAB 4: PIPELINE & API                                            -->
+    <!-- ================================================================ -->
+    <section class="tab-panel" id="tab-pipeline">
+      <div class="section-intro">
+        <div>
+          <p class="eyebrow">System Architecture</p>
+          <h2>End-to-End ML Pipeline &amp; REST API</h2>
+          <p class="card-sub">Zero-build web frontend served directly by Flask with single-process inference optimization.</p>
+        </div>
+        <button class="btn btn-secondary btn-sm" id="testHealthBtn" type="button">Ping /api/health</button>
+      </div>
+
+      <div class="card">
+        <h3>Inference Pipeline</h3>
+        <div class="pipeline-flow">
+          <div class="flow-step"><span class="step-num mono">01</span><strong>Image Upload</strong><span>PNG / JPG / JPEG (EXIF normalized)</span></div>
+          <span class="flow-arrow" aria-hidden="true">→</span>
+          <div class="flow-step"><span class="step-num mono">02</span><strong>Preprocess</strong><span>Grayscale 64×64 → 4,096 pixels</span></div>
+          <span class="flow-arrow" aria-hidden="true">→</span>
+          <div class="flow-step"><span class="step-num mono">03</span><strong>StandardScaler</strong><span>Zero-mean unit variance (<code>scale.pkl</code>)</span></div>
+          <span class="flow-arrow" aria-hidden="true">→</span>
+          <div class="flow-step"><span class="step-num mono">04</span><strong>PCA Projection</strong><span>4,096 → 100 PCs (<code>pca.pkl</code>)</span></div>
+          <span class="flow-arrow" aria-hidden="true">→</span>
+          <div class="flow-step"><span class="step-num mono">05</span><strong>Bagged SVC</strong><span>100× RBF SVCs vote (<code>bag.pkl</code>)</span></div>
+          <span class="flow-arrow" aria-hidden="true">→</span>
+          <div class="flow-step"><span class="step-num mono">06</span><strong>JSON Response</strong><span>Verdict, margins, recon &amp; heatmap</span></div>
+        </div>
+      </div>
+
+      <div class="insights-grid">
+        <div class="card">
+          <h3>REST API Endpoints</h3>
+          <div class="table-scroll">
+            <table class="data-table compact">
+              <thead>
+                <tr><th>Method</th><th>Endpoint</th><th>Purpose</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><span class="method get">GET</span></td><td class="mono">/api/health</td><td>Model readiness, artifact sizes, PCA summary &amp; runtime info</td></tr>
+                <tr><td><span class="method get">GET</span></td><td class="mono">/api/metrics</td><td>Held-out evaluation metrics, confusion matrix &amp; variance curve</td></tr>
+                <tr><td><span class="method get">GET</span></td><td class="mono">/api/samples</td><td>Lists bundled demo chest X-rays for quick testing</td></tr>
+                <tr><td><span class="method post">POST</span></td><td class="mono">/api/predict</td><td>Classify image via <code>multipart/form-data</code> or JSON base64</td></tr>
+                <tr><td><span class="method post">POST</span></td><td class="mono">/api/predict-sample</td><td>Run live inference on a bundled sample radiograph</td></tr>
+                <tr><td><span class="method post">POST</span></td><td class="mono">/api/reload</td><td>Reload <code>scale.pkl</code>, <code>pca.pkl</code>, and <code>bag.pkl</code> from disk</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <pre class="code-box hidden" id="healthOutput"></pre>
+        </div>
+
+        <div class="card">
+          <h3>Run Locally &amp; Publish to GitHub</h3>
+          <div class="snippet-block">
+            <div class="snippet-head"><span>1. Install &amp; run backend + frontend</span><button class="btn btn-sm btn-ghost copy-btn" data-copy="pip install -r requirements.txt&#10;python app.py" type="button">Copy</button></div>
+            <pre class="code-box">pip install -r requirements.txt
+python app.py</pre>
+          </div>
+          <div class="snippet-block">
+            <div class="snippet-head"><span>2. Re-train from raw X-ray dataset</span><button class="btn btn-sm btn-ghost copy-btn" data-copy='python train.py --data-dir "path/to/covid 2"' type="button">Copy</button></div>
+            <pre class="code-box">python train.py --data-dir "path/to/covid 2"</pre>
+          </div>
+          <div class="snippet-block">
+            <div class="snippet-head"><span>3. Push repository to GitHub</span><button class="btn btn-sm btn-ghost copy-btn" data-copy="git init&#10;git add .&#10;git commit -m &quot;Initial commit: COVIX RAY AI COVID-19 X-ray app&quot;&#10;git branch -M main&#10;git remote add origin https://github.com/&lt;your-username&gt;/covid19-xray-app.git&#10;git push -u origin main" type="button">Copy</button></div>
+            <pre class="code-box">git init
+git add .
+git commit -m "Initial commit: COVIX RAY AI COVID-19 X-ray app"
+git branch -M main
+git remote add origin https://github.com/&lt;your-username&gt;/covid19-xray-app.git
+git push -u origin main</pre>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ================================================================ -->
+  <!-- FOOTER WITH AUTHOR CONTACT DETAILS                               -->
+  <!-- ================================================================ -->
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-author">
+        <div class="author-avatar" aria-hidden="true">HF</div>
+        <div>
+          <p class="footer-name">Built by <strong>{{ author.name }}</strong></p>
+          <p class="footer-role">COVID-19 Chest X-Ray ML Project &bull; PCA + BaggingClassifier (SVC)</p>
+        </div>
+      </div>
+
+      <div class="footer-links">
+        <div class="contact-pill">
+          <a href="mailto:{{ author.email }}" class="contact-link" title="Send email to {{ author.name }}">
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="2.5" y="4.5" width="15" height="11" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="m3.5 5.5 6.5 5 6.5-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span class="mono">{{ author.email }}</span>
+          </a>
+          <button class="mini-copy" id="copyEmailBtn" data-email="{{ author.email }}" type="button" title="Copy email address" aria-label="Copy email address">
+            <svg viewBox="0 0 20 20" fill="none"><rect x="7" y="7" width="9" height="9" rx="1.8" stroke="currentColor" stroke-width="1.5"/><path d="M13 7V5.5A1.5 1.5 0 0 0 11.5 4h-6A1.5 1.5 0 0 0 4 5.5v6A1.5 1.5 0 0 0 5.5 13H7" stroke="currentColor" stroke-width="1.5"/></svg>
+          </button>
+        </div>
+
+        <a href="{{ author.linkedin }}" target="_blank" rel="noopener noreferrer" class="contact-pill contact-linkedin">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"/></svg>
+          <span>LinkedIn Profile</span>
+          <svg class="ext-arrow" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M5 11 11 5m0 0H6.5M11 5v4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </a>
+      </div>
+    </div>
+    <p class="footer-disclaimer">Disclaimer: COVIX RAY AI is an educational and research demonstration project. It is not a certified medical device and must not be used for clinical diagnosis.</p>
+  </footer>
+
+  <!-- Toast notification -->
+  <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</body>
+</html>

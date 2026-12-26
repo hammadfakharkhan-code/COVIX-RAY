@@ -1,0 +1,224 @@
+{
+  "model_name": "BaggingClassifier (100\u00d7 RBF SVC) + PCA (100 PCs)",
+  "trained_at_utc": "2026-12-26T15:49:44.420035+00:00",
+  "sklearn_version": "1.9.1",
+  "numpy_version": "2.3.5",
+  "fit_seconds": 16.46,
+  "leak_free_split": true,
+  "image_size": [
+    64,
+    64
+  ],
+  "num_raw_features": 4096,
+  "pca_n_components": 100,
+  "pca_explained_variance_total": 0.940774,
+  "pca_explained_variance_ratio": [
+    0.28236,
+    0.103059,
+    0.079406,
+    0.066726,
+    0.066266,
+    0.04405,
+    0.035421,
+    0.02005,
+    0.01811,
+    0.017298,
+    0.013691,
+    0.012028,
+    0.010817,
+    0.009294,
+    0.009225,
+    0.007862,
+    0.007252,
+    0.006839,
+    0.006194,
+    0.005982,
+    0.005696,
+    0.00512,
+    0.004851,
+    0.004573,
+    0.004213,
+    0.00395,
+    0.003917,
+    0.003754,
+    0.00333,
+    0.003261,
+    0.003136,
+    0.002793,
+    0.002659,
+    0.002527,
+    0.002494,
+    0.002336,
+    0.002246,
+    0.002089,
+    0.002034,
+    0.001986,
+    0.001821,
+    0.00179,
+    0.00169,
+    0.001643,
+    0.001561,
+    0.00151,
+    0.001458,
+    0.001435,
+    0.001327,
+    0.001307,
+    0.001265,
+    0.00123,
+    0.001197,
+    0.00117,
+    0.001121,
+    0.00109,
+    0.001048,
+    0.001036,
+    0.001001,
+    0.000954,
+    0.00094,
+    0.000918,
+    0.000908,
+    0.000886,
+    0.000872,
+    0.000845,
+    0.000834,
+    0.000809,
+    0.000791,
+    0.000757,
+    0.000744,
+    0.000726,
+    0.000698,
+    0.000687,
+    0.000673,
+    0.00066,
+    0.00065,
+    0.00064,
+    0.000622,
+    0.000591,
+    0.000587,
+    0.000577,
+    0.000571,
+    0.000561,
+    0.000548,
+    0.000543,
+    0.00053,
+    0.000521,
+    0.00051,
+    0.000504,
+    0.000484,
+    0.000479,
+    0.000474,
+    0.000465,
+    0.00046,
+    0.000445,
+    0.00044,
+    0.000438,
+    0.000427,
+    0.000417
+  ],
+  "n_estimators": 100,
+  "max_samples": 0.5,
+  "test_size": 0.2,
+  "random_state": 42,
+  "classes": [
+    "covid",
+    "non_covid"
+  ],
+  "dataset": {
+    "total_images": 6292,
+    "covid_count": 3282,
+    "non_covid_count": 3010,
+    "train_count": 5033,
+    "test_count": 1259
+  },
+  "metrics": {
+    "accuracy": 0.885624,
+    "roc_auc": 0.954969,
+    "confusion_matrix": [
+      [
+        605,
+        52
+      ],
+      [
+        92,
+        510
+      ]
+    ],
+    "confusion_matrix_labels": [
+      "covid",
+      "non_covid"
+    ],
+    "covid": {
+      "precision": 0.868006,
+      "recall": 0.920852,
+      "f1_score": 0.893648,
+      "support": 657
+    },
+    "non_covid": {
+      "precision": 0.907473,
+      "recall": 0.847176,
+      "f1_score": 0.876289,
+      "support": 602
+    },
+    "macro_avg": {
+      "precision": 0.88774,
+      "recall": 0.884014,
+      "f1_score": 0.884969
+    },
+    "weighted_avg": {
+      "precision": 0.886877,
+      "recall": 0.885624,
+      "f1_score": 0.885348
+    }
+  },
+  "notebook_baseline": {
+    "source_notebook": "covid 19 X-ray -final.ipynb",
+    "accuracy": 0.888006,
+    "note": "Original notebook fitted StandardScaler & PCA prior to train_test_split and passed (y_pred, y_test) to classification_report/confusion_matrix.",
+    "confusion_matrix_corrected": [
+      [
+        602,
+        54
+      ],
+      [
+        87,
+        516
+      ]
+    ],
+    "covid_support": 656,
+    "non_covid_support": 603,
+    "covid_precision": 0.87373,
+    "covid_recall": 0.917683,
+    "non_covid_precision": 0.905263,
+    "non_covid_recall": 0.855721
+  },
+  "artifact_sizes_mb": {
+    "scale.pkl": 0.09,
+    "pca.pkl": 1.58,
+    "bag.pkl": 81.25
+  },
+  "samples": [
+    {
+      "filename": "sample_covid_1.png",
+      "original_filename": "COVID-562.png",
+      "true_label": "covid",
+      "display_name": "COVID-19 Sample #1"
+    },
+    {
+      "filename": "sample_covid_2.png",
+      "original_filename": "COVID-1112.png",
+      "true_label": "covid",
+      "display_name": "COVID-19 Sample #2"
+    },
+    {
+      "filename": "sample_non_covid_1.png",
+      "original_filename": "Normal-7567.png",
+      "true_label": "non_covid",
+      "display_name": "Non-COVID Sample #1"
+    },
+    {
+      "filename": "sample_non_covid_2.png",
+      "original_filename": "Normal-9431.png",
+      "true_label": "non_covid",
+      "display_name": "Non-COVID Sample #2"
+    }
+  ]
+}
